@@ -1,0 +1,19 @@
+{
+  "name": "demo-kit",
+  "version": "0.1.0",
+  "description": "Narrated demo videos of web apps, made by a script: Playwright drives the app, Kokoro speaks, ffmpeg assembles.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zero2infinity-dev/demo-kit.git"
+  },
+  "type": "module",
+  "bin": {
+    "demo": "bin/demo.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@playwright/test": "1.64.1"
+  }
+}
