@@ -24,6 +24,6 @@ export default {
     // SQL: "sequel",
   },
 
-  viewport: { width: 1280, height: 720, scale: 1.5 }, // recorded at 1920 × 1080
+  viewport: { width: 1280, height: 720, scale: 3 }, // laid out at 1280 × 720, recorded at 3840 × 2160
   colorScheme: "dark",
 };

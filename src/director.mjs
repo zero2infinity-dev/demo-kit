@@ -26,6 +26,7 @@ export class Director {
     this.spoken = pronouncer(config.pronounce);
     const { width, height, scale } = config.viewport;
     Object.assign(this, { width, height, scale });
+    this.size = [Math.round(width * scale), Math.round(height * scale)];
     this.frames = [];
     this.writes = [];
     this.cuts = [];
@@ -42,13 +43,15 @@ export class Director {
   async start() {
     this.cdp = await this.page.context().newCDPSession(this.page);
     this.cdp.on("Page.screencastFrame", (f) => {
-      const file = `${this.framesDir}/${String(this.frames.length).padStart(6, "0")}.jpg`;
+      const file = `${this.framesDir}/${String(this.frames.length).padStart(6, "0")}.png`;
+      const png = Buffer.from(f.data, "base64");
+      this.captured ??= [png.readUInt32BE(16), png.readUInt32BE(20)]; // the size, from the PNG's header
       this.frames.push({ file, t: f.metadata.timestamp ?? now() });
-      this.writes.push(writeFile(file, Buffer.from(f.data, "base64")));
+      this.writes.push(writeFile(file, png));
       this.cdp.send("Page.screencastFrameAck", { sessionId: f.sessionId }).catch(() => {});
     });
-    await this.cdp.send("Page.startScreencast", { format: "jpeg", quality: 92, maxWidth: this.width * this.scale,
-      maxHeight: this.height * this.scale, everyNthFrame: 1 });
+    await this.cdp.send("Page.startScreencast", { format: "png", maxWidth: this.size[0], maxHeight: this.size[1],
+      everyNthFrame: 1 });
     this.t0 = now();
   }
 
@@ -57,7 +60,10 @@ export class Director {
     await this.cdp.send("Page.stopScreencast");
     await Promise.all(this.writes);
     this.voice.close();
-    const timeline = { t0: this.t0, end: this.tEnd, size: [this.width * this.scale, this.height * this.scale],
+    if (this.captured && this.captured.join() !== this.size.join()) {
+      console.warn(`! Captured ${this.captured.join("×")} frames for a ${this.size.join("×")} video: it will look soft.`);
+    }
+    const timeline = { t0: this.t0, end: this.tEnd, size: this.size,
       title: this.config.title, frames: this.frames, cuts: this.cuts, lines: this.lines, chapters: this.chapters };
     writeFileSync(`${this.outDir}/timeline.json`, JSON.stringify(timeline));
   }
@@ -175,11 +181,11 @@ export class Director {
     await this.page.evaluate(([b, ms]) => window.__demo.spot(b, ms), [b, seconds * 1000]);
   }
 
-  // Smooth scroll so that `target` (a locator, or a page offset) is `margin` pixels from the top.
+  // Smooth scroll so that `target` (a locator, or an offset) is `margin` pixels from the top. What scrolls is the
+  // page, or, in an app that keeps the page still (Streamlit), the pane that holds `target`.
   async scroll(target, { margin = 80, ms = 900 } = {}) {
-    const top = typeof target === "number" ? target
-      : await target.evaluate((e, m) => e.getBoundingClientRect().top + window.scrollY - m, margin);
-    await this.page.evaluate(([top, ms]) => window.__demo.scroll(top, ms), [top, ms]);
+    if (typeof target === "number") await this.page.evaluate(([top, ms]) => window.__demo.scroll(null, top, ms), [target, ms]);
+    else await target.evaluate((e, [m, ms]) => window.__demo.scroll(e, m, ms), [margin, ms]);
     await sleep(0.1);
   }
 
