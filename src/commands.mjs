@@ -18,22 +18,40 @@ async function loadScenes(config) {
 }
 
 async function browser(config) {
+  const { width, height, scale } = config.viewport;
   try {
     // The stage shows the app from other local host names inside a page Playwright serves, which Chrome blocks.
     return await chromium.launch({ channel: config.browser.channel,
-      args: ["--disable-features=LocalNetworkAccessChecks", ...config.browser.args] });
+      args: ["--disable-features=LocalNetworkAccessChecks", `--force-device-scale-factor=${scale}`,
+        `--window-size=${width},${height}`, ...config.browser.args] });
   } catch (e) {
     throw new Error(`couldn't start ${config.browser.channel ?? "Chromium"} (set browser.channel in the config, ` +
       `or run 'npx playwright install chromium' and set it to null): ${e.message.split("\n")[0]}`);
   }
 }
 
+// The page lays out at width × height and paints at `scale`. That has to be the browser's real scale (the launch
+// flag): the screencast ignores an emulated one, Playwright's deviceScaleFactor, and sends width × height frames. So
+// there's no emulated viewport either, and the window is sized to give the page exactly that room.
 async function newPage(b, config) {
   const { width, height, scale } = config.viewport;
-  const context = await b.newContext({ viewport: { width, height }, deviceScaleFactor: scale,
-    colorScheme: config.colorScheme, acceptDownloads: true });
+  const context = await b.newContext({ viewport: null, colorScheme: config.colorScheme, acceptDownloads: true });
   await Director.prepare(context, config);
-  return context.newPage();
+  const page = await context.newPage();
+  const room = () => page.evaluate(() => [innerWidth, innerHeight, devicePixelRatio]);
+  const cdp = await context.newCDPSession(page);
+  const { windowId, bounds } = await cdp.send("Browser.getWindowForTarget");
+  const [w, h] = await room();
+  await cdp.send("Browser.setWindowBounds", { windowId,
+    bounds: { width: bounds.width + width - w, height: bounds.height + height - h } });
+  await cdp.detach();
+  await page.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h, [width, height], { timeout: 5000 })
+    .catch(() => {});
+  const got = await room();
+  if (got[0] !== width || got[1] !== height || Math.abs(got[2] - scale) > 0.01) {
+    throw new Error(`wanted a ${width}×${height} page at scale ${scale}, got ${got[0]}×${got[1]} at ${got[2]}`);
+  }
+  return page;
 }
 
 // Records `names` (every scene if none) into demo/out/<names or "full">, then assembles the video.

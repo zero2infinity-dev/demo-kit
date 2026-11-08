@@ -2,8 +2,8 @@
 
 Narrated demo videos of web apps, made by a script, so they can be made again whenever an app changes.
 Playwright drives the app in Chrome with a visible cursor, [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M)
-speaks the narration on this computer, and ffmpeg puts it together: a 1920×1080 MP4 with subtitles and
-chapters.
+speaks the narration on this computer, and ffmpeg puts it together: a 4K, 60 fps MP4 with subtitles and
+chapters, and a copy ready for YouTube.
 
 An app keeps only its own part, in a `demo/` folder: a config and its scenes.
 
@@ -42,8 +42,21 @@ demo say "Then it's live."   # the phonemes Kokoro will say, and the line to lis
 demo revoice                 # after a pronunciation fix: new audio, no new recording
 ```
 
-Each run's folder in `demo/out/` holds `demo.mp4` (and `demo-small.mp4` under 30 MiB, when `demo.mp4` is
-bigger), `demo.srt` and `chapters.txt` (chapter times, for a video description).
+Each run's folder in `demo/out/` holds:
+
+- `demo.mp4`: the video, with subtitles and chapters in it.
+- `demo-youtube.mp4`: the same video and sound, without those tracks, to upload to YouTube.
+- `demo-small.mp4`: when `demo.mp4` is over 30 MiB, a copy under that, at up to 1080p and 30 fps.
+- `demo.srt` and `chapters.txt`: the subtitles, and the chapter times for a video description.
+
+### Putting it on YouTube
+
+1. Upload `demo-youtube.mp4`: H.264 High at 60 fps, BT.709, stereo AAC at 48 kHz, as
+   [YouTube recommends](https://support.google.com/youtube/answer/1722171).
+2. Paste `chapters.txt` into the description. YouTube makes
+   [chapters](https://support.google.com/youtube/answer/9884579) from it if there are at least three, each 10 s or
+   longer.
+3. Add `demo.srt` as a subtitle file with timing, under Subtitles in YouTube Studio.
 
 ## The config: `demo/demo.config.mjs`
 
@@ -58,7 +71,7 @@ export default {
   scenes: "scenes.mjs",
   voice: { name: "af_heart", speed: 1.0 },
   pronounce: { Maia: "/mˈIə/", ChessTree: "Chess Tree" },
-  viewport: { width: 1280, height: 720, scale: 1.5 },
+  viewport: { width: 1280, height: 720, scale: 3 },
   colorScheme: "dark",
   theme: { background: "#161514", accent: "#6cc4a4", highlight: "#f2c14e" },
   browser: { channel: "chrome", args: [] },
@@ -76,6 +89,10 @@ The settings:
   slashes, or to other words to say. The subtitles keep the word as written. Kokoro's voices are listed on its
   [model page](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md). A voice's first letter is its
   language (`a` American English, `b` British English).
+- **`viewport`** is the room the page lays out in, `width` × `height`, and `scale` how sharply it's painted: the video
+  is `width` × `scale` wide, 3840 × 2160 here. A 1440 × 810 layout gets the same video with `scale: 8 / 3`. The scale
+  changes nothing about the layout, and a lower one makes for less to store: the frames of a 5-minute recording take
+  about 2 GB at this size.
 
 ## Scenes: `demo/scenes.mjs`
 
@@ -144,10 +161,12 @@ Targets are Playwright locators, or points `{ x, y }`.
 
 ## How it works
 
-1. **Recording.** Chromium's screencast captures every frame the page paints, at 1.5× the 1280×720
-   viewport. The cursor, highlights and titles are drawn into the page.
+1. **Recording.** Chromium's screencast captures every frame the page paints, up to 60 a second, as a PNG. Chrome runs
+   at the real device scale (`--force-device-scale-factor`) because the screencast ignores an emulated one, such as
+   Playwright's `deviceScaleFactor`. The cursor, highlights and titles are drawn into the page.
 2. **Voice.** Each line is voiced before it plays (`python/tts.py`, cached by voice and text). When a line
    isn't in the cache yet, voicing it is cut out of the video, as waits are.
 3. **Timeline.** `timeline.json` records when each frame, line, chapter and cut happened.
 4. **Assembly.** `python/assemble.py` turns it into the video. Each frame lasts until the next, less any cut;
-   the lines are mixed into one voice track; the subtitles are timed by each line's length.
+   the lines are mixed into one voice track; the subtitles are timed by each line's length. The picture goes from RGB
+   to BT.709 once, at a low CRF, since it's what YouTube's own encode starts from.

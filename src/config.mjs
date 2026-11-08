@@ -15,7 +15,7 @@ const DEFAULTS = {
   title: null, // the first chapter's name; by default the root folder's
   voice: { name: "af_heart", speed: 1.0 },
   pronounce: {},
-  viewport: { width: 1280, height: 720, scale: 1.5 }, // recorded at width × scale (1920 × 1080)
+  viewport: { width: 1280, height: 720, scale: 3 }, // recorded at width × scale (3840 × 2160)
   colorScheme: "dark",
   theme: { background: "#161514", text: "#ffffff", muted: "#b9b5ad", accent: "#6cc4a4", highlight: "#f2c14e",
     font: "system-ui, -apple-system, sans-serif" },
