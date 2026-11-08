@@ -116,7 +116,7 @@ Targets are Playwright locators, or points `{ x, y }`.
 | `h.click(target)`, `h.move(target)`, `h.drag(from, to)` | with the cursor gliding there |
 | `h.type(target, text, { clear })` | types at a person's pace; `clear` replaces what's there |
 | `h.press(key)`, `h.select(target, value)` | a key; a `<select>`'s value (its menu wouldn't show) |
-| `h.scroll(target or y, { margin, ms })` | smooth scroll to an element or an offset |
+| `h.scroll(target or y, { margin, ms })` | smooth scroll to an element or an offset: the page, or the pane that scrolls in an app that keeps the page still (Streamlit) |
 | `h.spot(target, seconds)` | outline something and dim the rest |
 | `h.showCursor(visible)` | hide or show the cursor |
 

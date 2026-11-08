@@ -175,11 +175,11 @@ export class Director {
     await this.page.evaluate(([b, ms]) => window.__demo.spot(b, ms), [b, seconds * 1000]);
   }
 
-  // Smooth scroll so that `target` (a locator, or a page offset) is `margin` pixels from the top.
+  // Smooth scroll so that `target` (a locator, or an offset) is `margin` pixels from the top. What scrolls is the
+  // page, or, in an app that keeps the page still (Streamlit), the pane that holds `target`.
   async scroll(target, { margin = 80, ms = 900 } = {}) {
-    const top = typeof target === "number" ? target
-      : await target.evaluate((e, m) => e.getBoundingClientRect().top + window.scrollY - m, margin);
-    await this.page.evaluate(([top, ms]) => window.__demo.scroll(top, ms), [top, ms]);
+    if (typeof target === "number") await this.page.evaluate(([top, ms]) => window.__demo.scroll(null, top, ms), [target, ms]);
+    else await target.evaluate((e, [m, ms]) => window.__demo.scroll(e, m, ms), [margin, ms]);
     await sleep(0.1);
   }
 

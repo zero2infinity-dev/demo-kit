@@ -37,6 +37,23 @@ export function overlay(theme) {
     document.body.appendChild(c);
     place(pos.x, pos.y);
   }
+  // What scrolls: the page, when it does. Some apps (Streamlit, apps with a fixed header and sidebar) keep the
+  // page still and scroll a pane instead: then the outermost pane around `el`, or without `el` the largest one.
+  function scroller(el) {
+    const page = document.scrollingElement;
+    if (page.scrollHeight > page.clientHeight + 1) return page;
+    const scrolls = (e) => /(auto|scroll|overlay)/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1;
+    let found = null;
+    if (el) {
+      for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) if (scrolls(e)) found = e;
+    } else {
+      let area = 0;
+      for (const e of document.body.querySelectorAll("*")) {
+        if (e.clientWidth * e.clientHeight > area && scrolls(e)) [found, area] = [e, e.clientWidth * e.clientHeight];
+      }
+    }
+    return found ?? page;
+  }
   function place(x, y) {
     pos = { x, y };
     sessionStorage.setItem("demo-cursor", JSON.stringify(pos));
@@ -98,15 +115,21 @@ export function overlay(theme) {
         setTimeout(() => t.remove(), 700);
       });
     },
-    scroll(top, ms) {
-      const start = window.scrollY;
-      const end = Math.max(0, Math.min(top, document.documentElement.scrollHeight - innerHeight));
+    // Smooth scroll so that `el` is `offset` pixels from the top of what scrolls it, or, without `el`, to
+    // `offset` itself.
+    scroll(el, offset, ms) {
+      const box = scroller(el);
+      const page = box === document.scrollingElement;
+      const top = el ? el.getBoundingClientRect().top - (page ? 0 : box.getBoundingClientRect().top) + box.scrollTop - offset
+        : offset;
+      const start = box.scrollTop;
+      const end = Math.max(0, Math.min(top, box.scrollHeight - box.clientHeight));
       const t0 = performance.now();
       return new Promise((done) => {
         const step = (t) => {
           const k = Math.min(1, (t - t0) / ms);
           const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-          window.scrollTo(0, start + (end - start) * e);
+          box.scrollTop = start + (end - start) * e;
           if (k < 1) requestAnimationFrame(step);
           else done();
         };
