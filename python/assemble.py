@@ -3,9 +3,9 @@ plus subtitles and chapters.
 
     python assemble.py RUN_DIR
 
-Writes in that folder demo.mp4 (with a subtitle track and chapters), demo-youtube.mp4 (the same video and sound, as
-YouTube asks for them), demo.srt and chapters.txt, and, when demo.mp4 is bigger than many places take (30 MiB),
-demo-small.mp4 too.
+Writes in that folder demo-youtube.mp4 (the video and sound, as YouTube asks for them), demo.srt and chapters.txt,
+and, when the video is bigger than many places take (30 MiB), demo-small.mp4: a copy under that, with the subtitles
+and chapters in it.
 
 Then it removes the frames, which take GBs at 4K. Run again on a folder without them (demo revoice), it keeps the
 picture of the video it made before, the same packets at the same times, and makes the rest again.
@@ -150,46 +150,42 @@ def main(run_dir: str) -> None:
     (run / "chapters.ffmeta").write_text("\n".join(meta) + "\n")
     (run / "chapters.txt").write_text("".join(f"{int(a) // 60}:{int(a) % 60:02} {title}\n" for a, title in chapters))
 
-    # Written beside it first, since the earlier video can be demo.mp4 itself.
-    made = run / "demo.new.mp4"
+    # YouTube asks for no edit lists, and takes subtitles and chapters separately (demo.srt, chapters.txt). Written
+    # beside it first, since the earlier video can be demo-youtube.mp4 itself.
+    youtube = run / "demo-youtube.mp4"
+    made = run / "demo-youtube.new.mp4"
     try:
         subprocess.run([
-            "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", *source,
-            "-i", str(run / "voice.wav"), "-i", str(run / "demo.srt"), "-i", str(run / "chapters.ffmeta"),
-            "-map", "0:v", "-map", "1:a", "-map", "2:s", "-map_chapters", "3",
+            "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", *source, "-i", str(run / "voice.wav"),
+            "-map", "0:v", "-map", "1:a", "-map_chapters", "-1",
             *picture,
             "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ac", "2", "-c:a", "aac", "-b:a", "384k", "-ar", "48000",
-            "-c:s", "mov_text", "-metadata:s:s:0", "language=eng",
-            "-t", f"{total:.3f}", "-movflags", "+faststart", str(made),
+            "-t", f"{total:.3f}", "-use_editlist", "0", "-movflags", "+faststart", str(made),
         ], check=True)
-        made.replace(run / "demo.mp4")
+        made.replace(youtube)
     finally:
         made.unlink(missing_ok=True)
-    print(f"{run / 'demo.mp4'}: {int(total) // 60}:{int(total) % 60:02}, {len(tl['lines'])} lines, "
-          f"{len(cuts)} cuts ({sum(b - a for a, b in cuts):.0f} s left out)")
-
-    # YouTube asks for no edit lists, and takes subtitles and chapters separately (demo.srt, chapters.txt).
-    youtube = run / "demo-youtube.mp4"
-    subprocess.run([
-        "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(run / "demo.mp4"),
-        "-map", "0:v", "-map", "0:a", "-c", "copy", "-map_chapters", "-1", "-use_editlist", "0",
-        "-movflags", "+faststart", str(youtube),
-    ], check=True)
-    print(f"{youtube}: {youtube.stat().st_size / 2**20:.1f} MiB, to upload to YouTube")
+    (run / "demo.mp4").unlink(missing_ok=True)  # an older demo-kit's copy of the same video
+    print(f"{youtube}: {int(total) // 60}:{int(total) % 60:02}, {youtube.stat().st_size / 2**20:.1f} MiB, "
+          f"{len(tl['lines'])} lines, {len(cuts)} cuts ({sum(b - a for a, b in cuts):.0f} s left out)")
 
     small = run / "demo-small.mp4"
     small.unlink(missing_ok=True)
-    if (run / "demo.mp4").stat().st_size > SMALL:
+    if youtube.stat().st_size > SMALL:
         # 25 MiB over the length, less the audio: the bitrate for a copy under the limit, at a size that bitrate suits.
         kbps = max(300, int((25 * 2**20 * 8 / total - 140_000) / 1000))
         subprocess.run([
-            "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(run / "demo.mp4"), "-map", "0",
+            "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(youtube),
+            "-i", str(run / "demo.srt"), "-i", str(run / "chapters.ffmeta"),
+            "-map", "0:v", "-map", "0:a", "-map", "1:s", "-map_chapters", "2",
             "-vf", "fps=30,scale=-2:'min(1080,ih)':flags=lanczos",
             "-c:v", "libx264", "-preset", "slow", "-b:v", f"{kbps}k", "-maxrate", f"{kbps * 2}k",
-            "-bufsize", f"{kbps * 4}k", "-c:a", "aac", "-b:a", "128k", "-c:s", "copy",
+            "-bufsize", f"{kbps * 4}k", "-c:a", "aac", "-b:a", "128k",
+            "-c:s", "mov_text", "-metadata:s:s:0", "language=eng",
             "-movflags", "+faststart", str(small),
         ], check=True)
-        print(f"{small}: {small.stat().st_size / 2**20:.1f} MiB, for places that take up to 30 MiB")
+        print(f"{small}: {small.stat().st_size / 2**20:.1f} MiB, with subtitles and chapters, for places that take "
+              f"up to 30 MiB")
 
     if from_frames:
         size = sum(Path(f["file"]).stat().st_size for f in frames)

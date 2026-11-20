@@ -143,8 +143,9 @@ export async function explore(config, paths) {
 }
 
 const videoOf = (config, run) => {
-  const file = join(config.out, run, "demo.mp4");
-  if (!existsSync(file)) throw new Error(`no video at ${file} yet`);
+  const dir = join(config.out, run);
+  const file = ["demo-youtube.mp4", "demo.mp4"].map((f) => join(dir, f)).find(existsSync);  // demo.mp4: an older run
+  if (!file) throw new Error(`no video in ${dir} yet`);
   return file;
 };
 const seconds = (file) => Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration",

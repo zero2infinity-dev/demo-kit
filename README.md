@@ -34,8 +34,8 @@ In an app's repo:
 ```bash
 demo init                    # demo/demo.config.mjs and a first demo/scenes.mjs; demo/out/ in .gitignore
 demo explore / /settings     # screenshots and accessibility trees of pages, for writing scenes
-demo record intro            # record some scenes → demo/out/intro/demo.mp4
-demo make                    # everything, from fresh data → demo/out/full/demo.mp4
+demo record intro            # record some scenes → demo/out/intro/
+demo make                    # everything, from fresh data → demo/out/full/
 demo sheet                   # a frame every 5 s in one image, to look the video over
 demo frames full 1:05        # a full-size frame
 demo say "Then it's live."   # the phonemes Kokoro will say, and the line to listen to
@@ -44,9 +44,9 @@ demo revoice                 # after a pronunciation fix: new audio, no new reco
 
 Each run's folder in `demo/out/` holds:
 
-- `demo.mp4`: the video, with subtitles and chapters in it.
-- `demo-youtube.mp4`: the same video and sound, without those tracks, to upload to YouTube.
-- `demo-small.mp4`: when `demo.mp4` is over 30 MiB, a copy under that, at up to 1080p and 30 fps.
+- `demo-youtube.mp4`: the video, at full size and 60 fps, ready to upload to YouTube.
+- `demo-small.mp4`: when `demo-youtube.mp4` is over 30 MiB, a copy under that (up to 1080p, 30 fps) with the
+  subtitles and chapters in it, to send or watch.
 - `demo.srt` and `chapters.txt`: the subtitles, and the chapter times for a video description.
 
 ### Putting it on YouTube
