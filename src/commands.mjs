@@ -71,30 +71,33 @@ export async function record(config, names = [], { fresh = false } = {}) {
     const h = new Director(page, config, { outDir, data, expect });
     await page.goto(config.url);
     await h.start();
+    let finished = false;
     try {
       for (const scene of scenes) {
         if (names.length && !names.includes(scene.name)) continue;
         console.log(`• ${scene.name}`);
         await scene.run(h, page);
       }
+      finished = true;
     } catch (e) {
       await page.screenshot({ path: join(outDir, "failed.png") }).catch(() => {});
       e.message += `\n(the screen at that moment: ${join(outDir, "failed.png")})`;
       throw e;
     } finally {
-      await h.stop();
+      await h.stop({ finished });
       await b.close();
     }
-    python("assemble.py", [outDir]);
+    python("assemble.py", [outDir]); // which removes the frames once the video is made
   } finally {
     app.stop();
   }
 }
 
 // After a change to the pronunciations or the voice: new audio for the lines that sound different, and the video
-// assembled again, without recording.
+// assembled again, without recording. The picture stays the video's own (its frames are gone by then).
 export async function revoice(config, run = "full") {
   const dir = join(config.out, run);
+  if (!existsSync(join(dir, "timeline.json"))) throw new Error(`no finished recording in ${dir}: 'demo record' makes one`);
   const timeline = JSON.parse(readFileSync(join(dir, "timeline.json"), "utf8"));
   const voice = new Voice(config.voice);
   const spoken = pronouncer(config.pronounce);

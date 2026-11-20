@@ -55,11 +55,14 @@ export class Director {
     this.t0 = now();
   }
 
-  async stop() {
+  // `finished`: the scenes all ran. If not, the frames go (only a video needs them) and the run's timeline stays
+  // the one of its last recording, so that `demo revoice` still matches its video.
+  async stop({ finished = true } = {}) {
     this.tEnd = now();
     await this.cdp.send("Page.stopScreencast");
     await Promise.all(this.writes);
     this.voice.close();
+    if (!finished) return rmSync(this.framesDir, { recursive: true, force: true });
     if (this.captured && this.captured.join() !== this.size.join()) {
       console.warn(`! Captured ${this.captured.join("×")} frames for a ${this.size.join("×")} video: it will look soft.`);
     }

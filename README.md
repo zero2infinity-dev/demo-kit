@@ -91,8 +91,8 @@ The settings:
   language (`a` American English, `b` British English).
 - **`viewport`** is the room the page lays out in, `width` × `height`, and `scale` how sharply it's painted: the video
   is `width` × `scale` wide, 3840 × 2160 here. A 1440 × 810 layout gets the same video with `scale: 8 / 3`. The scale
-  changes nothing about the layout, and a lower one makes for less to store: the frames of a 5-minute recording take
-  about 2 GB at this size.
+  changes nothing about the layout, and a lower one needs less room while recording: the frames of a 5-minute
+  recording take about 2 GB at this size until the video is made.
 
 ## Scenes: `demo/scenes.mjs`
 
@@ -161,12 +161,18 @@ Targets are Playwright locators, or points `{ x, y }`.
 
 ## How it works
 
-1. **Recording.** Chromium's screencast captures every frame the page paints, up to 60 a second, as a PNG. Chrome runs
-   at the real device scale (`--force-device-scale-factor`) because the screencast ignores an emulated one, such as
-   Playwright's `deviceScaleFactor`. The cursor, highlights and titles are drawn into the page.
+1. **Recording.** Chromium's screencast captures every frame the page paints, up to 60 a second, as a PNG in the run's
+   `frames/` folder. Chrome runs at the real device scale (`--force-device-scale-factor`) because the screencast
+   ignores an emulated one, such as Playwright's `deviceScaleFactor`. The cursor, highlights and titles are drawn into
+   the page.
 2. **Voice.** Each line is voiced before it plays (`python/tts.py`, cached by voice and text). When a line
    isn't in the cache yet, voicing it is cut out of the video, as waits are.
 3. **Timeline.** `timeline.json` records when each frame, line, chapter and cut happened.
 4. **Assembly.** `python/assemble.py` turns it into the video. Each frame lasts until the next, less any cut;
    the lines are mixed into one voice track; the subtitles are timed by each line's length. The picture goes from RGB
-   to BT.709 once, at a low CRF, since it's what YouTube's own encode starts from.
+   to BT.709 once, at a low CRF, since it's what YouTube's own encode starts from. Then the frames are removed: they
+   take GBs at 4K, and nothing needs them once the video is made. A recording that fails removes its frames too, and
+   leaves the run's earlier video and timeline as they were.
+5. **Voicing again.** `demo revoice` voices the lines whose pronunciation changed and assembles the run again from
+   `timeline.json`. The picture doesn't change, so it keeps the video's own, the same packets at the same times,
+   and makes the sound, subtitles and chapters again.
