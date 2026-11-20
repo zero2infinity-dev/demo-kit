@@ -29,8 +29,9 @@ Kokoro in `~/.cache/demo-kit` (about 330 MB of weights from Hugging Face): say s
    and show what each line says while it's said.
 5. **Record a scene or two at a time** (`demo record intro setup`), look at the result, fix, repeat. Then
    `demo make` for the whole video from fresh data.
-6. **Send the video** with SendUserFile. Phone and web viewers can't receive more than 30 MiB, so send
-   `demo-small.mp4` too when it exists (it's made when `demo.mp4` is bigger). For YouTube, the file to upload is
+6. **Send the video** with SendUserFile. A run makes only `demo-youtube.mp4` and, when that is over 30 MiB,
+   `demo-small.mp4`; don't make other copies of them. Phone and web viewers can't receive more than 30 MiB,
+   so send `demo-small.mp4` when it exists, otherwise `demo-youtube.mp4`. For YouTube, the file to upload is
    `demo-youtube.mp4`, with `chapters.txt` in the description and `demo.srt` as its subtitles.
 
 ## Checking a recording
