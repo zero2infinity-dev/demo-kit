@@ -29,8 +29,9 @@ Kokoro in `~/.cache/demo-kit` (about 330 MB of weights from Hugging Face): say s
    and show what each line says while it's said.
 5. **Record a scene or two at a time** (`demo record intro setup`), look at the result, fix, repeat. Then
    `demo make` for the whole video from fresh data.
-6. **Send the video** with SendUserFile. Phone and web viewers can't receive more than 30 MiB, so send
-   `demo-small.mp4` too when it exists (it's made when `demo.mp4` is bigger). For YouTube, the file to upload is
+6. **Send the video** with SendUserFile. A run makes only `demo-youtube.mp4` and, when that is over 30 MiB,
+   `demo-small.mp4`; don't make other copies of them. Phone and web viewers can't receive more than 30 MiB,
+   so send `demo-small.mp4` when it exists, otherwise `demo-youtube.mp4`. For YouTube, the file to upload is
    `demo-youtube.mp4`, with `chapters.txt` in the description and `demo.srt` as its subtitles.
 
 ## Checking a recording
@@ -42,11 +43,15 @@ You can see the video but not hear it.
 - The voice: check a sentence with `demo say "..."`, which prints Kokoro's phonemes (misaki's notation: I = aɪ
   as in "five", A = eɪ, O = oʊ, W = aʊ, Y = ɔɪ, ˈ before the stressed syllable). Words with two readings
   ("live", "read", "lead") and names are the usual mistakes. Fix them in the config's `pronounce`, then
-  `demo revoice` puts the fix into the recording without recording again.
+  `demo revoice` puts the fix into the recording without recording again. It keeps the video's picture as it is
+  (a run keeps no frames once its video is made), so a change on screen needs `demo record`.
 - Tell the user what you couldn't check (how it sounds), and what to listen for.
 
 ## Things that go wrong
 
+- A recording needs room while it runs: its PNG frames (in the run's `frames/`) take about 2 GB per 5 minutes at
+  4K. They're removed once the video is made, or when the recording fails. On a nearly full disk, record a scene or
+  two at a time, or at a lower `viewport.scale`.
 - Native `<select>` menus don't appear in the recording: use `h.select`, which shows the click and sets the
   value.
 - Fields can come filled in ("White" in a name field): `h.type(target, text, { clear: true })`.

@@ -5,7 +5,7 @@ import { loadConfig, VERSION } from "../src/config.mjs";
 
 const HELP = `demo ${VERSION}: narrated demo videos of web apps, from demo/demo.config.mjs and demo/scenes.mjs
 
-  demo make                    record every scene from fresh data → demo/out/full/demo.mp4
+  demo make                    record every scene from fresh data → demo/out/full/demo-youtube.mp4
   demo record [scene ...]      record some scenes (or all), keeping the data → demo/out/<scenes>/
   demo revoice [run]           voice again the lines a pronunciation change affects, without recording
   demo say "text"              what Kokoro will say (phonemes) → demo/out/say.m4a
