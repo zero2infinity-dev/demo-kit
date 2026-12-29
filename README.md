@@ -176,3 +176,7 @@ Targets are Playwright locators, or points `{ x, y }`.
 5. **Voicing again.** `demo revoice` voices the lines whose pronunciation changed and assembles the run again from
    `timeline.json`. The picture doesn't change, so it keeps the video's own, the same packets at the same times,
    and makes the sound, subtitles and chapters again.
+
+## License
+
+[MIT](LICENSE)
