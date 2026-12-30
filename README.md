@@ -49,6 +49,13 @@ Each run's folder in `demo/out/` holds:
   subtitles and chapters in it, to send or watch.
 - `demo.srt` and `chapters.txt`: the subtitles, and the chapter times for a video description.
 
+### Check the app's performance too
+
+Whenever demo-kit runs on an app, check that app for performance issues. A demo goes through every main flow in
+a real browser, and the waits it cuts (`h.until`, `h.offCamera`) never show in the video. Note what was slow, measure
+it, try the same flows with a realistic large amount of data (on a scratch copy), and report or fix what you find.
+The steps are in [skill/SKILL.md](skill/SKILL.md), under "Checking the app's performance".
+
 ### Putting it on YouTube
 
 1. Upload `demo-youtube.mp4`: H.264 High at 60 fps, BT.709, stereo AAC at 48 kHz, as

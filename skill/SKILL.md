@@ -29,10 +29,26 @@ Kokoro in `~/.cache/demo-kit` (about 330 MB of weights from Hugging Face): say s
    and show what each line says while it's said.
 5. **Record a scene or two at a time** (`demo record intro setup`), look at the result, fix, repeat. Then
    `demo make` for the whole video from fresh data.
-6. **Send the video** with SendUserFile. A run makes only `demo-youtube.mp4` and, when that is over 30 MiB,
+6. **Check the app's performance** (next section) and report what you find with the video.
+7. **Send the video** with SendUserFile. A run makes only `demo-youtube.mp4` and, when that is over 30 MiB,
    `demo-small.mp4`; don't make other copies of them. Phone and web viewers can't receive more than 30 MiB,
    so send `demo-small.mp4` when it exists, otherwise `demo-youtube.mp4`. For YouTube, the file to upload is
    `demo-youtube.mp4`, with `chapters.txt` in the description and `demo.srt` as its subtitles.
+
+## Checking the app's performance
+
+Do this every time demo-kit runs on an app, a re-recording included. Recording drives every main flow in a real
+browser, which is when slowness shows, and the video hides it: `h.until` and `h.offCamera` cut the waits out.
+
+- **Every wait you cut is a suspect.** Note what the app was doing and how long it took. So is anything that
+  stutters, freezes or answers a click late.
+- **Measure the slow ones** outside the recording: how long until the page is ready, which requests are slow or
+  large (over about 1 s, or 1 MB), and whether the page's own script holds it up (long tasks over 200 ms).
+- **Demo data is small, so also try a realistic large amount**: ten times the rows, years of history, on a scratch
+  copy of the data, never the user's. Look for time or size that grows faster than the data: a query per
+  row, whole tables read to show a few rows, everything sent or drawn at once, the same work redone on every visit.
+- **Report it**: the flow, the measured time and the likely cause, or that nothing was slow and what you tried. Fix
+  it only if the user asks, or if it's small and safe; measure before and after, and re-record what changed.
 
 ## Checking a recording
 
