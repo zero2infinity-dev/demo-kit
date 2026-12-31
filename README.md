@@ -5,6 +5,10 @@ Playwright drives the app in Chrome with a visible cursor, [Kokoro](https://hugg
 speaks the narration on this computer, and ffmpeg puts it together: a 4K, 60 fps MP4 with subtitles and
 chapters, and a copy ready for YouTube.
 
+![A demo recorded by demo-kit: a title card, a highlighted button, and the cursor opening a page and scrolling to its chart](docs/demo.gif)
+
+*Made with demo-kit from four short lines of narration and a few clicks. The GIF is smaller than the video and has no sound.*
+
 An app keeps only its own part, in a `demo/` folder: a config and its scenes.
 
 ## Setting up
